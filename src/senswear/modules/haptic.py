@@ -6,7 +6,7 @@ from typing import Iterable, Protocol, TypeAlias
 
 from ..exceptions import ProtocolError
 from ..uuids import HAPTIC_PATTERN_UUID
-from ._common import require_write_response
+from ._common import require_int, require_write_response
 
 HAPTIC_PATTERN_VERSION = 1
 HAPTIC_PATTERN_FLAGS = 0
@@ -38,9 +38,11 @@ class HapticFrame:
     intensity: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.duration_ms, int) or not 1 <= self.duration_ms <= 0xFFFF:
+        require_int(self.duration_ms, "duration_ms")
+        if not 1 <= self.duration_ms <= 0xFFFF:
             raise ValueError("duration_ms must be an integer between 1 and 65535.")
-        if not isinstance(self.intensity, int) or not 0 <= self.intensity <= 0xFF:
+        require_int(self.intensity, "intensity")
+        if not 0 <= self.intensity <= 0xFF:
             raise ValueError("intensity must be an integer between 0 and 255.")
 
     @classmethod

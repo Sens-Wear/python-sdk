@@ -51,6 +51,13 @@ def encode_bool(value: bool, name: str) -> bytes:
     return bytes((int(value),))
 
 
+def require_int(value: int, name: str) -> None:
+    """Require a Python integer without accepting bool's int inheritance."""
+
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer.")
+
+
 def require_write_response(response: bool) -> None:
     """Enforce firmware characteristics that advertise acknowledged Write only."""
 

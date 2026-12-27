@@ -23,6 +23,7 @@ from ._common import (
     decode_bool,
     encode_bool,
     notification_handler,
+    require_int,
     require_write_response,
     unpack_exact,
 )
@@ -306,7 +307,8 @@ class ImuModule:
         self, period_ms: int, *, response: bool = True
     ) -> None:
         require_write_response(response)
-        if not isinstance(period_ms, int) or not 1 <= period_ms <= 0xFFFFFFFF:
+        require_int(period_ms, "period_ms")
+        if not 1 <= period_ms <= 0xFFFFFFFF:
             raise ValueError("period_ms must be an integer between 1 and 4294967295.")
         await self._client.write_gatt_char(
             IMU_DRAIN_PERIOD_UUID, struct.pack("<I", period_ms), response=response

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 from ..uuids import LED_COLOR_UUID
-from ._common import GattClient, unpack_exact
+from ._common import GattClient, require_int, unpack_exact
 
 LED_COLOR_FORMAT = "<I"
 LED_COLOR_LENGTH = 4
@@ -28,7 +28,8 @@ class LedColor:
             ("green", self.green),
             ("blue", self.blue),
         ):
-            if not isinstance(value, int) or not 0 <= value <= 255:
+            require_int(value, name)
+            if not 0 <= value <= 255:
                 raise ValueError(f"{name} must be an integer between 0 and 255.")
 
     @classmethod
@@ -38,7 +39,8 @@ class LedColor:
 
     @classmethod
     def from_int(cls, color: int) -> "LedColor":
-        if not isinstance(color, int) or not 0 <= color <= 0xFFFFFF:
+        require_int(color, "color")
+        if not 0 <= color <= 0xFFFFFF:
             raise ValueError("color must be an integer between 0x000000 and 0xffffff.")
         return cls((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF)
 
