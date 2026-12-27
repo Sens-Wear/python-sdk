@@ -18,6 +18,22 @@ from senswear.uuids import HAPTIC_PATTERN_UUID
 
 
 class HapticFrameTests(unittest.TestCase):
+    def test_frame_rejects_non_integer_values(self) -> None:
+        for value in (True, False, 1.0, "1", None):
+            for field in ("duration_ms", "intensity"):
+                fields = {"duration_ms": 100, "intensity": 100}
+                fields[field] = value
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(TypeError):
+                        HapticFrame(**fields)
+
+    def test_frame_boundary_values_round_trip(self) -> None:
+        for duration in (1, 65535):
+            for intensity in (0, 255):
+                with self.subTest(duration=duration, intensity=intensity):
+                    frame = HapticFrame(duration, intensity)
+                    self.assertEqual(HapticFrame.from_bytes(frame.to_bytes()), frame)
+
     def test_frame_encodes_firmware_layout(self) -> None:
         frame = HapticFrame(duration_ms=120, intensity=200)
 
@@ -78,6 +94,34 @@ class FakeGattClient:
 
 
 class HapticModuleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_invalid_vibrations_do_not_write(self) -> None:
+        client = FakeGattClient()
+        module = HapticModule(client)
+        for field in ("duration_ms", "intensity"):
+            for value in (True, False, 1.0, "1", None):
+                fields = {"duration_ms": 100, "intensity": 100}
+                fields[field] = value
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(TypeError):
+                        await module.vibrate(**fields)
+                    self.assertEqual(client.writes, [])
+        for duration, intensity in (
+            (0, 100), (-1, 100), (65536, 100), (100, -1), (100, 256),
+        ):
+            with self.subTest(duration=duration, intensity=intensity):
+                with self.assertRaises(ValueError):
+                    await module.vibrate(duration, intensity)
+                self.assertEqual(client.writes, [])
+
+    async def test_invalid_pattern_frames_do_not_write(self) -> None:
+        client = FakeGattClient()
+        module = HapticModule(client)
+        for frame in ((True, 100), (False, 100), (100, True), (100, False)):
+            with self.subTest(frame=frame):
+                with self.assertRaises(TypeError):
+                    await module.play([(10, 100), frame])
+                self.assertEqual(client.writes, [])
+
     async def test_play_writes_pattern_payload(self) -> None:
         client = FakeGattClient()
         module = HapticModule(client)

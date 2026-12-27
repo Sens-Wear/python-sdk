@@ -73,6 +73,37 @@ class ImuPayloadTests(unittest.TestCase):
 
 
 class ImuModuleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_drain_period_rejects_wrong_types_before_writing(self) -> None:
+        client = FakeGattClient()
+        module = ImuModule(client)
+        for value in (True, False, 1.0, "1", None):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    await module.set_drain_period_ms(value)
+                self.assertEqual(client.writes, [])
+
+    async def test_drain_period_rejects_out_of_range_values_before_writing(self) -> None:
+        client = FakeGattClient()
+        module = ImuModule(client)
+        for value in (-1, 0, 0x100000000):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    await module.set_drain_period_ms(value)
+                self.assertEqual(client.writes, [])
+
+    async def test_drain_period_accepts_integer_boundaries(self) -> None:
+        client = FakeGattClient()
+        module = ImuModule(client)
+        await module.set_drain_period_ms(1)
+        await module.set_drain_period_ms(0xFFFFFFFF)
+        self.assertEqual(
+            client.writes,
+            [
+                (IMU_DRAIN_PERIOD_UUID, b"\x01\x00\x00\x00", True),
+                (IMU_DRAIN_PERIOD_UUID, b"\xff\xff\xff\xff", True),
+            ],
+        )
+
     async def test_reads_subscribes_and_configures(self) -> None:
         client = FakeGattClient()
         timestamp = 123

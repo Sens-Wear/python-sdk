@@ -74,11 +74,22 @@ class TemperatureTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.writes[1][1], b"\xf0\xff")
 
     async def test_interval_rejects_values_firmware_cannot_represent(self) -> None:
-        module = TemperatureModule(FakeGattClient())
-        for value in (True, 1, 59, 61, 65_521, 65_535):
+        client = FakeGattClient()
+        module = TemperatureModule(client)
+        for value in (-1, 1, 59, 61, 65_521, 65_535):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     await module.set_measurement_interval(value)
+                self.assertEqual(client.writes, [])
+
+    async def test_interval_rejects_wrong_types_before_writing(self) -> None:
+        client = FakeGattClient()
+        module = TemperatureModule(client)
+        for value in (True, False, 60.0, "60", None):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    await module.set_measurement_interval(value)
+                self.assertEqual(client.writes, [])
 
     async def test_temperature_indications(self) -> None:
         client = FakeGattClient()

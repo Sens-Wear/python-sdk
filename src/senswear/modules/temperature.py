@@ -16,6 +16,7 @@ from ._common import (
     GattClient,
     NotificationHandler,
     notification_handler,
+    require_int,
     require_write_response,
     unpack_exact,
 )
@@ -143,11 +144,8 @@ class TemperatureModule:
         """Set the interval using the firmware's whole-minute resolution."""
 
         require_write_response(response)
-        if (
-            not isinstance(interval_seconds, int)
-            or isinstance(interval_seconds, bool)
-            or not 0 <= interval_seconds <= TEMPERATURE_INTERVAL_MAX_SECONDS
-        ):
+        require_int(interval_seconds, "interval_seconds")
+        if not 0 <= interval_seconds <= TEMPERATURE_INTERVAL_MAX_SECONDS:
             raise ValueError(
                 "interval_seconds must be an integer between 0 and 65520."
             )
